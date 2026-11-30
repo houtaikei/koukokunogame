@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Rubble</title>
+<style>html,body{margin:0;height:100%;background:#3a2530;overflow:hidden;touch-action:none}canvas{display:block;margin:auto}</style>
+<canvas id=c></canvas><script>
+const C=40,COLS=9,ROWS=16,TOP=7,W=COLS*C,H=ROWS*C,G=.25,COL=['#d33','#eb3','#3a4','#39d'];
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let grid,rocks,level=1,moves,clearT=0,scale=1;
+function rng(s){return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
+function makeLevel(n){
+ const r=rng(n*7919+1),nc=n<3?3:4;moves=0;clearT=0;grid=[];rocks=[];
+ for(let y=0;y<ROWS;y++)for(let i=0;i<COLS;i++)grid.push(y<TOP?-1:r()*nc|0);
+ for(let y=10,k=0;y<TOP*C-8;y+=13,k++)for(let i=k%2?9:17;i<W-8;i+=16){
+  const q=i+r()*2,v=y+r()*2;rocks.push({x:q,y:v,px:q,py:v,r:6.5+r()*1.2,g:r()<.3})}
+}
+const at=(i,y)=>i<0||i>=COLS||y<0||y>=ROWS?-1:grid[y*COLS+i];
+function group(i,y){const c=at(i,y),s=[[i,y]],seen=new Set([y*COLS+i]);
+ for(let k=0;k<s.length;k++){const[a,b]=s[k];for(const[d,e]of[[1,0],[-1,0],[0,1],[0,-1]]){
+  const p=a+d,q=b+e,id=q*COLS+p;if(at(p,q)===c&&!seen.has(id)){seen.add(id);s.push([p,q])}}}return s}
+function anyPair(){for(let y=0;y<ROWS;y++)for(let i=0;i<COLS;i++){const c=at(i,y);if(c>=0&&(at(i+1,y)===c||at(i,y+1)===c))return 1}}
+function tap(px,py){if(clearT)return;const i=px/C|0,y=py/C|0;if(at(i,y)<0)return;
+ const g=group(i,y);if(g.length<2&&anyPair())return;for(const[a,b]of g)grid[b*COLS+a]=-1;moves++}
+function step(){
+ for(const o of rocks){const vx=(o.x-o.px)*.99,vy=(o.y-o.py)*.99;o.px=o.x;o.py=o.y;
+  o.x+=Math.max(-6,Math.min(6,vx));o.y+=Math.max(-6,Math.min(6,vy))+G}
+ for(let it=0;it<3;it++){
+  const h=new Map();for(const o of rocks){const k=(o.x>>4)+(o.y>>4)*64;(h.get(k)||h.set(k,[]).get(k)).push(o)}
+  for(const o of rocks){const cx=o.x>>4,cy=o.y>>4;
+   for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const l=h.get(cx+a+(cy+b)*64);if(l)for(const p of l){if(p===o)continue;
+    let dx=p.x-o.x,dy=p.y-o.y,d=dx*dx+dy*dy,m=o.r+p.r;if(d<m*m&&d>1e-6){d=Math.sqrt(d);const f=(m-d)/d*.5;dx*=f;dy*=f;o.x-=dx;o.y-=dy;p.x+=dx;p.y+=dy}}}}
+  for(const o of rocks){
+   for(let y=(o.y-o.r)/C|0;y<=(o.y+o.r)/C;y++)for(let i=(o.x-o.r)/C|0;i<=(o.x+o.r)/C;i++){if(at(i,y)<0)continue;
+    const qx=Math.max(i*C,Math.min(o.x,i*C+C)),qy=Math.max(y*C,Math.min(o.y,y*C+C));let dx=o.x-qx,dy=o.y-qy,d=Math.hypot(dx,dy);
+    if(d<o.r){if(d<1e-6){dx=0;dy=-1;d=1}const f=(o.r-d)/d;o.x+=dx*f;o.y+=dy*f}}
+   if(o.x<o.r)o.x=o.r;if(o.x>W-o.r)o.x=W-o.r;if(o.y<o.r)o.y=o.r}}
+ rocks=rocks.filter(o=>o.y<H+20);
+ if(!rocks.length&&!clearT)clearT=90;if(clearT&&!--clearT)makeLevel(++level)}
+function shape(c,X,Y){x.beginPath();const s=11;
+ if(c==0){x.moveTo(X,Y-s);x.lineTo(X+s,Y);x.lineTo(X,Y+s);x.lineTo(X-s,Y)}else if(c==1)x.arc(X,Y,s,0,7);
+ else if(c==2){x.moveTo(X,Y-s);x.lineTo(X+s,Y+s*.8);x.lineTo(X-s,Y+s*.8)}else x.rect(X-s*.8,Y-s*.8,s*1.6,s*1.6);x.fill()}
+function draw(){x.setTransform(scale,0,0,scale,0,0);x.fillStyle='#4a3540';x.fillRect(0,0,W,H);
+ for(let y=0;y<ROWS;y++)for(let i=0;i<COLS;i++){const c=at(i,y);if(c<0)continue;
+  x.fillStyle='#efe4cc';x.fillRect(i*C+1,y*C+1,C-2,C-2);x.fillStyle=COL[c];shape(c,i*C+20,y*C+20)}
+ for(const o of rocks){x.fillStyle=o.g?'#dcb85a':'#8a8f98';x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()}
+ x.fillStyle='#fff';x.font='bold 16px sans-serif';x.textAlign='left';x.fillText(`Lv ${level}  手数 ${moves}  石 ${rocks.length}`,8,20);
+ if(clearT){x.textAlign='center';x.font='bold 48px sans-serif';x.fillText('CLEAR!',W/2,H/2)}}
+function fit(){scale=Math.min(innerWidth/W,innerHeight/H);cv.width=W*scale;cv.height=H*scale}
+onresize=fit;fit();
+cv.onpointerdown=e=>{const b=cv.getBoundingClientRect();tap((e.clientX-b.left)/scale,(e.clientY-b.top)/scale)};
+makeLevel(level);let last=0,acc=0;
+(function loop(t){acc=Math.min(acc+(t-last)/16.67,4);last=t;while(acc>=1){step();acc--}draw();requestAnimationFrame(loop)})(0);
+</script>

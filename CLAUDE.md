@@ -31,10 +31,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 3Dモデルや画像はコードより大きくなりやすい。モデルデータを持たず手続き的にジオメトリを生成するか、持つ場合は量子化・圧縮で削るかを、ゲームごとに比べる。
 
+## 構成とコマンド
+
+- `games/<name>/index.html`: 1ゲーム = 1つの自己完結HTML。ビルド工程はない(このファイルがそのまま入稿形式であり、計測対象でもある)。
+- `index.html`: GitHub Pagesのトップ。ゲームを追加したらリンクを足す。
+- `node tools/measure.mjs`: 全ゲームのraw/gzip/brotliサイズを表示する。
+- `NODE_PATH=$(npm root -g) node tools/smoke.mjs [game]`: CPUを4倍遅くした条件で自動プレイし、レベル3に到達するか確認する。ページのトップレベル変数(`level`, `at`, `group`, `tap` など)を直接 `page.evaluate` するので、名前を変えたらスクリプトも直す。PlaywrightはESMから直接解決できないため `NODE_PATH` が必要。
+
 ## 未決定事項(決まったらこの節を更新する)
 
-- ディレクトリ構成(例: `games/<name>/index.html`、トップに一覧ページ)
-- ビルドやminifyの工程の有無と、使うツール
-- 計測スクリプトの実装と、計測結果を記録する場所
+- minify工程を入れるか(現状は手書きの短いコードのまま)
+- 計測結果を記録する場所
 - 弱い端末を模した計測条件の具体値(帯域、CPUを何倍遅くするか)
 - テストやローカル確認の手順
